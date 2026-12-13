@@ -27,12 +27,26 @@ function check(){const res=run.ids.map(id=>({id,a:picked(id)}));if(res.some(r=>!
 state.attempts=state.attempts||[];if(run.record){run.record.retry=right+"/"+res.length}else{run.record={date:day(new Date()),program:run.program,subject:run.subject,score:right+"/"+res.length,pct,errors:wrong.length,topics:wrong.map(r=>bank[r.id][1])};state.attempts.push(run.record)}if(name)save();
 const show=(q,a)=>a.map(k=>q[3][k]).join(", ");const item=r=>{const q=bank[r.id];return card('<h3>'+(r.ok?'✓ ':'✗ ')+q[2]+'</h3><p>Ваш ответ: '+show(q,r.a)+'</p><p>Правильный: '+show(q,q[4])+'</p><p>'+q[5]+'</p>')};
 const topics=[...new Set(wrong.map(r=>bank[r.id][1]))];
-quizBox().innerHTML=card('<h2>'+right+' из '+res.length+' · '+pct+'%</h2><p>Правильных: '+right+', ошибок: '+wrong.length+'</p>'+(name?'':'<p class="notice">Войдите в кабинет, чтобы сохранять результаты.</p>')+(wrong.length?'<button class="pill" data-q="retry">Повторить только ошибки</button> ':'')+'<button class="pill outline" data-q="again">Пройти заново</button>')+(topics.length?card('<h2>Что повторить</h2>'+topics.map(t=>'<p><strong>'+t+':</strong> '+help[t]+'</p>').join("")+link("courses","Уроки по темам")+' <button class="pill outline" data-q="ai">Объяснить и дать новые вопросы (ИИ)</button><p id="q-ai" class="tutor-reply" role="status"></p>')+'<h2>Ошибки</h2>'+wrong.map(item).join(""):'')+(right?'<h2>Верные ответы</h2>'+res.filter(r=>r.ok).map(item).join(""):'');run.topics=topics;scrollTo(0,0)}
-async function explain(button){const out=document.querySelector("#q-ai");button.disabled=true;out.textContent="ИИ готовит объяснение…";try{const r=await fetch("/api/tutor",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"question",discipline:run.subject,question:"Я ошибся в темах: "+run.topics.join(", ")+". Объясни их простыми словами и составь 3 новых тренировочных вопроса с ответами в конце."})}),data=await r.json();out.textContent=data.reply||data.error}catch{out.textContent="ИИ недоступен на этой версии сайта: нужен сервер с ключом Gemini.";button.disabled=false}}
+quizBox().innerHTML=card('<h2>'+right+' из '+res.length+' · '+pct+'%</h2><p>Правильных: '+right+', ошибок: '+wrong.length+'</p>'+(name?'':'<p class="notice">Войдите в кабинет, чтобы сохранять результаты.</p>')+(wrong.length?'<button class="pill" data-q="retry">Повторить только ошибки</button> ':'')+'<button class="pill outline" data-q="again">Пройти заново</button>')+(topics.length?card('<h2>Что повторить</h2>'+topics.map(t=>'<p><strong>'+t+':</strong> '+help[t]+'</p>').join("")+link("courses","Уроки по темам")+(githubPages?' <a class="pill outline" href="'+hostedLinea+'#/tutor">Спросить наставника</a>':' <button class="pill outline" data-q="ai">Объяснить и дать новые вопросы (ИИ)</button><p id="q-ai" class="tutor-reply" role="status"></p>'))+'<h2>Ошибки</h2>'+wrong.map(item).join(""):'')+(right?'<h2>Верные ответы</h2>'+res.filter(r=>r.ok).map(item).join(""):'');run.topics=topics;scrollTo(0,0)}
+async function explain(button){
+  const out=document.querySelector("#q-ai");
+  button.disabled=true;
+  out.textContent="ИИ готовит объяснение…";
+  try{
+    out.textContent=await requestTutor({
+      type:"question",
+      discipline:run.subject,
+      question:"Я ошибся в темах: "+run.topics.join(", ")+". Объясни их простыми словами и составь 3 новых тренировочных вопроса с ответами в конце."
+    });
+  }catch(error){
+    out.textContent=error.name==="Error"?error.message:"ИИ недоступен. Попробуй ещё раз.";
+  }finally{
+    button.disabled=false;
+  }
+}
 function start(){const subject=document.querySelector("#q-subject").value;run={program:document.querySelector("#q-program").value,subject};ask(bank.map((q,i)=>q[0]===subject?i:-1).filter(i=>i>=0))}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b)return;const a=b.dataset.q;if(a==="start")start();if(a==="check")check();if(a==="retry")ask(run.wrong);if(a==="again"){run.record=null;ask(bank.map((q,i)=>q[0]===run.subject?i:-1).filter(i=>i>=0))}if(a==="ai")explain(b)});
 document.addEventListener("change",e=>{if(e.target.id==="q-program")fillSubjects();const c=document.querySelector("#q-count");if(c&&run?.ids)c.textContent="Отвечено "+run.ids.filter(id=>picked(id).length).length+" из "+run.ids.length});
-function testStats(){const list=state.attempts||[],count={};list.forEach(a=>a.topics.forEach(t=>count[t]=(count[t]||0)+1));const top=Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,3);return '<section class="section">'+card('<h2>Тесты</h2>'+(list.length?'<p>Средний первый результат: '+Math.round(list.reduce((n,a)=>n+a.pct,0)/list.length)+'%</p>'+(top.length?'<p>Частые ошибки: '+top.map(([t,n])=>t+" ("+n+")").join(", ")+'</p>':'')+list.slice().reverse().map(a=>'<div class="item"><span>'+a.date+' · '+esc(a.subject)+'</span><small>'+a.score+' ('+a.pct+'%), ошибок: '+a.errors+(a.retry?', повтор: '+a.retry:'')+'</small></div>').join(""):'<p>Попыток пока нет.</p>')+link("tests","Открыть тесты"))+'</section>'}
+function testStats(){const list=state.attempts||[],count={};list.forEach(a=>a.topics.forEach(t=>count[t]=(count[t]||0)+1));const top=Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,3);return '<section class="section">'+card('<h2>Тесты</h2>'+(list.length?'<p>Средний первый результат: '+Math.round(list.reduce((n,a)=>n+a.pct,0)/list.length)+'%</p>'+(top.length?'<p>Частые ошибки: '+top.map(([t,n])=>esc(t)+" ("+n+")").join(", ")+'</p>':'')+list.slice().reverse().map(a=>'<div class="item"><span>'+esc(a.date)+' · '+esc(a.subject)+'</span><small>'+esc(a.score)+' ('+esc(a.pct)+'%), ошибок: '+esc(a.errors)+(a.retry?', повтор: '+esc(a.retry):'')+'</small></div>').join(""):'<p>Попыток пока нет.</p>')+link("tests","Открыть тесты"))+'</section>'}
 pages.tests=tests;const oldProgress=pages.progress;pages.progress=()=>oldProgress()+testStats();
 groups["Подготовка"].push(["tests","Тесты"]);
-render();
