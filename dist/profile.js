@@ -79,7 +79,10 @@ function offerImport() {
 }
 async function openProfile() {
   state = readGuestProfile();
-  if (githubPages) { landing(); return; }
+  if (githubPages) {
+    document.addEventListener("DOMContentLoaded", () => landing(), {once:true});
+    return;
+  }
   try {
     const response = await fetch("/api/profile", {cache:"no-store"});
     if (response.status !== 401) {
