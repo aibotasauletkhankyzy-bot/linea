@@ -5,3 +5,5 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.helper{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;flex-direction:column;align-items:flex-end;gap:8px}.helper-panel{width:min(360px,calc(100vw - 32px));height:min(480px,70vh);display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:24px;box-shadow:0 12px 40px #18271b33}.helper-log{flex:1;overflow:auto;font-size:14px;overflow-wrap:anywhere;white-space:pre-line}.helper-log .me{background:var(--sage);padding:8px 12px;border-radius:14px}.helper form{display:flex;gap:6px}.helper input{min-width:0;flex:1;border:1px solid var(--line);border-radius:20px;padding:8px 12px}#quiz .card{margin-bottom:14px}#quiz fieldset{border:0;padding:0}#quiz legend{font-weight:700;margin-bottom:8px}.opt{display:block;padding:7px 0}

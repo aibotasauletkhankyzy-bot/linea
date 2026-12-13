@@ -41,6 +41,9 @@ function promptParts(data) {
   if (data?.type === "question" && typeof data.question === "string" && data.question.trim() && data.question.length <= 1000) {
     return [{ text: "Дисциплина: " + String(data.discipline ?? "").slice(0, 100) + "\nВопрос: " + data.question }];
   }
+  if (data?.type === "admission" && typeof data.question === "string" && data.question.trim() && data.question.length <= 500) {
+    return [{ text: "Отвечай только о поступлении и только по фактам ниже. Если ответа в них нет, так и скажи. Различай минимальный порог и проходной балл на грант. Давай ссылку на источник.\nФакты:\n" + String(data.facts ?? "").slice(0, 5000) + "\nВопрос: " + data.question }];
+  }
   if (data?.type !== "review") throw new TypeError();
   const parts = [
     { text: [

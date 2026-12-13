@@ -6,7 +6,9 @@ const mimeTypes = {
   "app.js": "text/javascript; charset=utf-8",
   "data.js": "text/javascript; charset=utf-8",
   "flow.js": "text/javascript; charset=utf-8",
-  "lab.js": "text/javascript; charset=utf-8"
+  "lab.js": "text/javascript; charset=utf-8",
+  "quiz.js": "text/javascript; charset=utf-8",
+  "assistant.js": "text/javascript; charset=utf-8"
 };
 const assets = {};
 for (const [file, type] of Object.entries(mimeTypes)) {
